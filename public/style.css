@@ -372,6 +372,14 @@ select.projfilter {
   padding: .7rem 1.1rem; font-size: .8rem; max-width: 90vw;
   font-family: var(--mono);
 }
+.where {
+  position: fixed; z-index: 70; display: flex; align-items: center; gap: .5rem;
+  background: var(--cream); color: var(--ink); border-radius: 4px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.5); border-left: 4px solid var(--amber);
+  padding: .55rem .7rem; font-family: var(--mono); font-size: .75rem;
+}
+.where span { color: var(--ink-soft); margin-right: .2rem; }
+.where button:focus-visible { outline: 2px solid var(--amber-deep); outline-offset: 2px; }
 .toast.err { border-left: 4px solid var(--rec); }
 .toast.ok { border-left: 4px solid var(--amber); }
 

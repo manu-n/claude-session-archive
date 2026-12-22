@@ -21,7 +21,7 @@ Zero npm dependencies. One `node server.mjs` and you're browsing.
   cached and only new or changed sessions are relabelled.
 - **Transcript viewer that stays light** — big sessions are paginated on read:
   a 22.6 MB session loads as ~29 KB pages.
-- **One-click resume** — opens a new Terminal.app window in the session's
+- **One-click resume** — opens a new Terminal.app tab (or a new window; the UI asks) in the session's
   original working directory running `claude --resume <id>`. "Resume as copy"
   forks the session instead. Live sessions are detected and refused unless
   forced.
@@ -101,7 +101,10 @@ if you don't want that.
   the UI keeps working.
 - **Resume** — `POST /api/resume` validates the session against the index
   (the working directory never comes from the request), then AppleScript-opens
-  a new Terminal.app window running `cd <cwd> && claude --resume <id>`. Live
+  a new Terminal.app tab or window (the UI asks on each Resume) running
+  `cd <cwd> && claude --resume <id>`. A tab needs Accessibility permission for
+  Terminal (Cmd-T goes through System Events); without it, resume falls back
+  to a new window and says so. Live
   sessions (pid-verified from `~/.claude/sessions/`) are refused unless
   forced. "Resume as copy" passes `--fork-session`.
 

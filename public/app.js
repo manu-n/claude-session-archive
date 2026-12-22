@@ -237,7 +237,7 @@ function renderMain() {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter') location.hash = `#/session/${el.dataset.id}`; });
   });
   main.querySelectorAll('[data-resume]').forEach((b) =>
-    b.addEventListener('click', (e) => { e.stopPropagation(); doResume(b.dataset.resume, {}); }));
+    b.addEventListener('click', (e) => { e.stopPropagation(); doResume(b.dataset.resume, {}, b); }));
 }
 
 function markSnippet(sn) {
@@ -276,17 +276,41 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ————— resume ————— */
-async function doResume(sessionId, { fork = false } = {}) {
+// Resume asks where to open: a new tab (default, Enter) or a new window.
+function doResume(sessionId, { fork = false } = {}, anchor = null) {
+  document.querySelectorAll('.where').forEach((w) => w.remove());
+  const el = document.createElement('div');
+  el.className = 'where';
+  el.innerHTML = '<span>Open in</span><button class="resume" data-t="tab">New tab</button><button class="resume ghost" data-t="window">New window</button>';
+  document.body.appendChild(el);
+  const r = anchor?.getBoundingClientRect();
+  if (r) {
+    el.style.left = Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8)) + 'px';
+    el.style.top = (r.bottom + 6 + el.offsetHeight > innerHeight ? r.top - el.offsetHeight - 6 : r.bottom + 6) + 'px';
+  } else {
+    el.style.left = (innerWidth - el.offsetWidth) / 2 + 'px';
+    el.style.top = '30%';
+  }
+  const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); document.removeEventListener('mousedown', onDown, true); };
+  const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const onDown = (e) => { if (!el.contains(e.target)) close(); };
+  document.addEventListener('keydown', onKey, true);
+  document.addEventListener('mousedown', onDown, true);
+  el.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); close(); sendResume(sessionId, fork, b.dataset.t); }));
+  el.querySelector('button').focus();
+}
+async function sendResume(sessionId, fork, target) {
+  const post = (force) => api('/api/resume', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId, fork, target, force }) });
+  const done = (r) => {
+    if (r.fellBackToWindow) return toast(r.hint, 'err', 9000);
+    toast(`Opening a Terminal ${r.openedIn} in ${r.cwd}${r.usedFallbackCwd ? ' (original folder is gone — using home)' : ''}`, 'ok');
+  };
   try {
-    const r = await api('/api/resume', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId, fork }) });
-    toast(`Opening Terminal in ${r.cwd}${r.usedFallbackCwd ? ' (original folder is gone — using home)' : ''}`, 'ok');
+    done(await post(false));
   } catch (e) {
     if (e.status === 409) {
       if (confirm('This session is already open in a terminal. Resume anyway?')) {
-        try {
-          const r = await api('/api/resume', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId, fork, force: true }) });
-          toast(`Opening Terminal in ${r.cwd}`, 'ok');
-        } catch (e2) { resumeErr(e2); }
+        try { done(await post(true)); } catch (e2) { resumeErr(e2); }
       }
       return;
     }
@@ -363,8 +387,8 @@ function renderDrawer() {
     </section>`;
   $('#scrim').addEventListener('click', () => closeDrawer());
   $('#closedrawer').addEventListener('click', () => closeDrawer());
-  $('#dresume').addEventListener('click', () => doResume(s.sessionId, {}));
-  $('#dfork').addEventListener('click', () => doResume(s.sessionId, { fork: true }));
+  $('#dresume').addEventListener('click', (e) => doResume(s.sessionId, {}, e.currentTarget));
+  $('#dfork').addEventListener('click', (e) => doResume(s.sessionId, { fork: true }, e.currentTarget));
   $('#overlay').querySelectorAll('.tab').forEach((t) =>
     t.addEventListener('click', () => { d.tab = t.dataset.tab; renderDrawer(); }));
   $('#overlay').querySelectorAll('[data-agentdoc]').forEach((b) =>
